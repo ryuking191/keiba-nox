@@ -1,0 +1,72 @@
+:root{
+  --blue:#002395;
+  --red:#ED2939;
+  --white:#FFFFFF;
+  --paper:#F5F6FA;
+  --ink:#111A3A;
+  --line:#D9DDEA;
+  --muted:#5B6380;
+  color-scheme:light;
+  font-family:'Zen Kaku Gothic New','Hiragino Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;overflow-x:clip}
+body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ヘッダー */
+.top{position:relative;background:var(--blue);color:var(--white);text-align:center;padding:36px 16px 30px;overflow:hidden}
+.flag{position:absolute;inset:0 0 auto;display:flex;height:8px}
+.flag i{flex:1}
+.flag i:nth-child(1){background:var(--blue);filter:brightness(1.6)}
+.flag i:nth-child(2){background:var(--white)}
+.flag i:nth-child(3){background:var(--red)}
+.top h1{margin:0;font:700 clamp(40px,10vw,64px)/1 'Oswald',sans-serif;letter-spacing:.08em}
+.top h1::after{content:"";display:block;width:96px;height:6px;margin:12px auto 0;background:linear-gradient(90deg,var(--white) 0 50%,var(--red) 50%)}
+.top p{margin:12px 0 0;font-size:14px;opacity:.9}
+
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:16px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 2px 0 var(--line)}
+.card h2{margin:0 0 14px;font-size:17px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h2 small{font:500 13px 'Oswald',sans-serif;color:var(--muted);letter-spacing:.04em}
+
+/* 条件 */
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:6px solid var(--blue)}
+.form label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.form select{width:100%;min-height:48px;padding:0 34px 0 12px;font-weight:700;font-size:16px;font-family:inherit;color:var(--ink);background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23002395' stroke-width='2'/%3E%3C/svg%3E") right 12px center no-repeat;border:2px solid var(--line);border-radius:10px;appearance:none;cursor:pointer}
+.form select:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.go{grid-column:1/-1;min-height:56px;border:0;border-radius:12px;background:var(--red);color:var(--white);font-weight:700;font-size:18px;font-family:inherit;letter-spacing:.1em;cursor:pointer;box-shadow:0 4px 0 #A8101F;transition:transform .08s,box-shadow .08s}
+.go:active{transform:translateY(4px);box-shadow:0 0 0 #A8101F}
+.go:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (max-width:420px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form label:first-child{grid-column:1/-1}}
+
+.note{margin:0;padding:10px 14px;border-left:4px solid var(--red);background:var(--white);font-size:14px;border-radius:0 8px 8px 0}
+
+/* 結果 */
+.result{border-top:6px solid var(--red)}
+.marks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.marks li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;animation:pop .35s cubic-bezier(.3,1.5,.5,1) both}
+.marks li.m0{grid-column:1/-1;background:var(--blue);border-color:var(--blue);color:var(--white);padding:16px 18px}
+.marks li.m1{border-color:var(--blue)}
+.mark{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--paper);color:var(--red);font-size:24px;font-weight:700}
+.m0 .mark{width:56px;height:56px;font-size:36px;background:var(--white)}
+.num{font:700 34px/1 'Oswald',sans-serif;white-space:nowrap}
+@media (max-width:520px){.marks{grid-template-columns:minmax(0,1fr)}}
+.num small{font:700 14px 'Zen Kaku Gothic New',sans-serif;margin-left:3px}
+.m0 .num{font-size:52px}
+.prob{font:500 14px 'Oswald',sans-serif;color:var(--muted)}
+.m0 .prob{color:var(--white);opacity:.85}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+
+/* 確率の表 */
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.bars li{display:grid;grid-template-columns:32px 1fr 56px 24px;align-items:center;gap:8px;font:500 14px 'Oswald',sans-serif}
+.bn{display:grid;place-items:center;height:26px;border-radius:6px;background:var(--paper);font-weight:700}
+.bar{height:12px;background:var(--paper);border-radius:6px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--blue);border-radius:6px;transition:width .3s}
+.bp{text-align:right;color:var(--muted)}
+.bm{color:var(--red);font:700 16px 'Zen Kaku Gothic New',sans-serif}
+.bars li.on .bn{background:var(--red);color:var(--white)}
+.bars li.on .bar b{background:var(--red)}
+
+.foot{margin:4px 0 0;text-align:center;font-size:12px;color:var(--muted)}

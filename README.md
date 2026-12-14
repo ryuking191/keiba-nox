@@ -1,16 +1,30 @@
-# React + Vite
+# KEIBA NOX
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+競馬場・距離・頭数を選ぶと、馬番ごとの確率で ◎○△△▲▲ の印を抽選するアプリです。
+同じ馬番に印が重なることはありません。
 
-Currently, two official plugins are available:
+## 確率データの入れ方
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+確率は `public/data/probabilities.csv` に書きます。
 
-## React Compiler
+```csv
+競馬場,芝ダ,距離,1番,2番,3番,...,18番
+東京,芝,1600,8.2,7.5,9.1,...,4.0
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- 1行が1コースです。`芝ダ` は「芝」か「ダ」。
+- `1番`〜`18番` に各馬番の数値を入れます。勝率（%）でも件数でも、比率が分かればどんな数でも構いません。アプリが頭数ぶんだけ取り出して、合計が100%になるように割り直します。
+- 空欄のままのコースは、全馬同じ確率で抽選します。一部だけ空欄の馬番は、入力済みの馬番の平均値で扱います。
+- 0 を入れた馬番は、ほかに候補がある限り選ばれません。
+- コースを増やすときは行を足すだけで、プルダウンに自動で出ます。
 
-## Expanding the ESLint configuration
+GitHub上でこのファイルを直接編集して保存すれば、Netlifyが自動で作り直して反映します。
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## 開発
+
+```bash
+npm install
+npm run dev     # 手元で動かす
+npm test        # 抽選ロジックのテスト
+npm run build   # 公開用ファイルを dist/ に作る
+```
