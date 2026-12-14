@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { parseCsv, probabilities, drawMarks, MAX_HORSES } from './lottery.js';
+import horseUrl from './horse.svg';
 import './styles.css';
 
 const PLACES = ['札幌', '函館', '福島', '新潟', '東京', '中山', '中京', '京都', '阪神', '小倉'];
@@ -49,6 +50,9 @@ export default function App() {
     <div className="page">
       <header className="top">
         <div className="flag" aria-hidden="true"><i /><i /><i /></div>
+        <div className="mascot" key={round}>
+          <img src={horseUrl} alt="トリコロールのリボンをつけた黒い馬" width="240" height="190" />
+        </div>
         <h1>KEIBA NOX</h1>
         <p>条件を選ぶと、馬番ごとの確率で印を抽選します</p>
       </header>

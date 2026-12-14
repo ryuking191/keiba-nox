@@ -21,6 +21,9 @@ body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
 .flag i:nth-child(1){background:var(--blue);filter:brightness(1.6)}
 .flag i:nth-child(2){background:var(--white)}
 .flag i:nth-child(3){background:var(--red)}
+.mascot{width:min(220px,58vw);margin:0 auto 6px;padding:10px 14px 4px;background:var(--white);border-radius:999px 999px 24px 24px;box-shadow:0 5px 0 var(--red)}
+.mascot img{display:block;width:100%;height:auto;transform-origin:50% 95%;animation:hop .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes hop{0%{transform:translateY(0) scale(1.04,.94)}40%{transform:translateY(-14px) rotate(-3deg)}100%{transform:none}}
 .top h1{margin:0;font:700 clamp(40px,10vw,64px)/1 'Oswald',sans-serif;letter-spacing:.08em}
 .top h1::after{content:"";display:block;width:96px;height:6px;margin:12px auto 0;background:linear-gradient(90deg,var(--white) 0 50%,var(--red) 50%)}
 .top p{margin:12px 0 0;font-size:14px;opacity:.9}
