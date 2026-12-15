@@ -1,16 +1,41 @@
-# React + Vite
+# KEIBA NOX
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+競馬場・距離・頭数を選ぶと、馬番ごとの確率で ◎○△△▲▲ の印を抽選するアプリです。
+同じ馬番に印が重なることはありません。
 
-Currently, two official plugins are available:
+## 確率のしくみ
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- ◎ は、コースの **枠順別の勝率** で選びます。
+- ○ △ △ ▲ ▲ は、残りの馬から **枠順別の複勝率** で選びます。
+- 各枠の率は「枠全体で1頭分」として、同じ枠の馬で等分します（9頭以上はJRAの枠の決め方どおり外枠から2頭・3頭になります）。そのうえで、選んだ頭数の合計が100%になるように割り直します。
+- 同じ馬番に印が重なることはありません。
 
-## React Compiler
+## 確率データ
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+`public/data/probabilities.csv` に入っています（枠順別成績、2021〜2025年、JRA10場・102コース）。
 
-## Expanding the ESLint configuration
+```csv
+競馬場,芝ダ,距離,区分,出走数,勝率_1枠,...,勝率_8枠,複勝率_1枠,...,複勝率_8枠
+札幌,芝,1200,,1806,9.1,3.9,3.7,4.4,8.6,8.9,7.3,11.7,20.7,24.5,18.8,20.9,19,19.8,21.6,28.7
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- 1行が1コースです。`区分` は「内回り」「外回り」があるコースだけに入れます。
+- 率は % の数値です。空欄の枠は、ほかの枠の平均で扱います。
+- 出走数が300走より少ないコースは、画面に「データが少ない」と表示します。
+- GitHub上でこのファイルを編集して保存すれば、Netlifyが自動で作り直して反映します。
+
+## 脚質別・人気別データ
+
+抽選すると、そのコースの脚質別（逃げ・先行・差し・追込）と人気別（1〜9人気、10人気以下）の勝率・複勝率も表示します。
+
+- `public/data/style.csv`：脚質別の勝率・複勝率・出走数。元データで読み取れなかった8か所は空欄（画面では「—」）にしています。
+- `public/data/popularity.csv`：人気別の勝率・複勝率。
+
+## 開発
+
+```bash
+npm install
+npm run dev     # 手元で動かす
+npm test        # 抽選ロジックのテスト
+npm run build   # 公開用ファイルを dist/ に作る
+```
