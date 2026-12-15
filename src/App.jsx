@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { parseCsv, parseTable, courseId, probabilities, drawMarks, frameOf, MAX_HORSES } from './lottery.js';
+import { parseCsv, parseTable, courseId, weights, drawMarks, monteCarlo, frameOf, MAX_HORSES, MC_RUNS } from './lottery.js';
 import horseUrl from './horse.svg';
 import './styles.css';
 
@@ -48,7 +48,9 @@ export default function App() {
   // 頭数より大きい馬番の除外は無視する
   const exclude = useMemo(() => new Set([...excluded].filter((n) => n <= horses)), [excluded, horses]);
   const liveCount = horses - exclude.size;
-  const { win, show, hasData } = useMemo(() => probabilities(selected, horses, exclude), [selected, horses, exclude]);
+  const { win, show, advWin, advShow, hasData } = useMemo(() => weights(selected, horses, exclude), [selected, horses, exclude]);
+  // 入力が変わったときだけ1万回抽選して見込みを出す（抽選ボタンでは再計算しない）
+  const mc = useMemo(() => (liveCount > 0 ? monteCarlo(win, show, { exclude }) : null), [win, show, exclude, liveCount]);
 
   const reset = () => setPicks(null);
 
@@ -59,11 +61,12 @@ export default function App() {
   };
 
   const pct = (x) => `${(x * 100).toFixed(1)}%`;
+  const times = (x) => `${x.toFixed(2)}倍`;
   const id = selected ? courseId(selected.place, selected.surface, selected.distance, selected.section) : '';
   const style = styleTable?.get(id) || null;
   const pop = popTable?.get(id) || null;
   const rate = (v) => (v === null || v === undefined ? '—' : `${v.toFixed(1)}%`);
-  const maxP = Math.max(...win, ...show);
+  const maxTop = mc ? Math.max(...mc.top) : 0;
   const pickedOf = new Map((picks || []).map((x) => [x.num, x.mark]));
 
   return (
@@ -74,7 +77,7 @@ export default function App() {
           <img src={horseUrl} alt="トリコロールのリボンをつけた黒い馬" width="240" height="190" />
         </div>
         <h1>KEIBA NOX</h1>
-        <p>条件を選ぶと、馬番ごとの確率で印を抽選します</p>
+        <p>条件を選ぶと、枠順の傾向にもとづいて印を抽選します</p>
       </header>
 
       <main className="wrap">
@@ -146,7 +149,7 @@ export default function App() {
           <p className="note">この条件の確率データはまだ入っていないため、全馬同じ確率で抽選します。</p>
         )}
         {selected && hasData && selected.starts !== null && selected.starts < SMALL_SAMPLE && (
-          <p className="note">このコースはデータが{selected.starts}走ぶんと少ないため、確率が偏っています。</p>
+          <p className="note">このコースはデータが{selected.starts}走ぶんと少ないため、平均に寄せて補正しています。</p>
         )}
 
         {picks && (
@@ -160,7 +163,7 @@ export default function App() {
                 <li key={i} className={`m${i} f${frameOf(x.num, horses)}`} style={{ animationDelay: `${i * 90}ms` }} title={`${frameOf(x.num, horses)}枠`}>
                   <span className="mark">{x.mark}</span>
                   <span className="num">{x.num}<small>番</small></span>
-                  <span className="prob">{x.basis}<br />{pct(x.prob)}</span>
+                  <span className="prob">枠の有利度<br />{x.basis} {times((x.mark === '◎' ? advWin : advShow)[x.num - 1])}</span>
                 </li>
               ))}
             </ol>
@@ -169,7 +172,7 @@ export default function App() {
 
         {picks && (style || pop) && (
           <section className="card trend" aria-label="コースの傾向">
-            <h2>コースの傾向<small>{place}{selected ? courseName(selected) : ''}</small></h2>
+            <h2>コースの傾向<small>{place}{selected ? courseName(selected) : ''}・抽選には使っていません</small></h2>
             <p className="legend">
               <span><i className="lw" />勝率</span>
               <span><i className="ls" />複勝率</span>
@@ -222,35 +225,44 @@ export default function App() {
           </section>
         )}
 
-        <section className="card table" aria-label="馬番ごとの確率">
-          <h2>馬番ごとの確率</h2>
+        <section className="card table" aria-label="馬番ごとの見込み">
+          <h2>馬番ごとの見込み<small>{MC_RUNS.toLocaleString()}回抽選した結果</small></h2>
           <p className="legend">
-            <span><i className="lw" />◎を選ぶ確率（勝率）</span>
-            <span><i className="ls" />○▲△を選ぶ確率（複勝率）</span>
+            <span><i className="lw" />◎になる確率</span>
+            <span><i className="ls" />いずれかの印が付く確率</span>
           </p>
           <ul className="bars">
-            {win.map((w, i) => {
+            {win.map((_, i) => {
               const n = i + 1;
               const f = frameOf(n, horses);
+              const top = mc ? mc.top[i] : 0;
+              const any = mc ? mc.any[i] : 0;
               return (
                 <li key={n} className={`${pickedOf.has(n) ? 'on' : ''}${exclude.has(n) ? ' out' : ''}`}>
                   <span className={`bn f${f}`} title={`${f}枠`}>{n}</span>
                   <span className="bar">
-                    <b className="bw" style={{ width: `${maxP > 0 ? (w / maxP) * 100 : 0}%` }} />
-                    <b className="bs" style={{ width: `${maxP > 0 ? (show[i] / maxP) * 100 : 0}%` }} />
+                    <b className="bw" style={{ width: `${maxTop > 0 ? (top / maxTop) * 100 : 0}%` }} />
+                    <b className="bs" style={{ width: `${any * 100}%` }} />
                   </span>
-                  <span className="bp">{pct(w)}<br /><em>{pct(show[i])}</em></span>
+                  <span className="bp">{exclude.has(n) ? '—' : <>◎ {pct(top)}<br /><em>印 {pct(any)}</em></>}</span>
+                  <span className="ba" title="枠の有利度（勝率／複勝率）">{exclude.has(n) ? '—' : times(advWin[i])}<br /><em>{exclude.has(n) ? '' : times(advShow[i])}</em></span>
                   <span className="bm">{exclude.has(n) ? '除外' : pickedOf.get(n) || ''}</span>
                 </li>
               );
             })}
           </ul>
+          <p className="src">右の「倍」は枠の有利度です。上が勝率、下が複勝率で、そのコースの平均を1.00倍としています。</p>
           {selected && hasData && (
             <p className="src">
-              データ：枠順別成績（2021〜2025年、{place}{courseName(selected)} {selected.starts?.toLocaleString()}走）。各枠の率を枠全体で1頭分とし、同じ枠の馬で等分したうえで、{horses}頭の合計が100%になるよう割り直しています。
+              データ：枠順別成績（2021〜2025年、{place}{courseName(selected)} {selected.starts?.toLocaleString()}走）。出走数の少ないコースほど、枠の率を平均に寄せて補正しています。
             </p>
           )}
         </section>
+
+        <ul className="cautions">
+          <li>枠順の傾向だけで抽選しています。馬の能力は考慮していません。</li>
+          <li>枠別成績は全頭数をまとめた値です。多頭数のレースで出走の多い外枠は、率が低めに出る傾向があります。</li>
+        </ul>
 
         <p className="foot">印は確率にもとづく抽選です。馬券の購入は自己責任でお願いします。</p>
       </main>
