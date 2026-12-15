@@ -57,19 +57,27 @@ body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
 @media (max-width:520px){.marks{grid-template-columns:minmax(0,1fr)}}
 .num small{font:700 14px 'Zen Kaku Gothic New',sans-serif;margin-left:3px}
 .m0 .num{font-size:52px}
-.prob{font:500 14px 'Oswald',sans-serif;color:var(--muted)}
+.prob{font:500 13px/1.25 'Oswald',sans-serif;color:var(--muted);text-align:right}
 .m0 .prob{color:var(--white);opacity:.85}
 @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 
 /* 確率の表 */
-.bars{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.bars li{display:grid;grid-template-columns:32px 1fr 56px 24px;align-items:center;gap:8px;font:500 14px 'Oswald',sans-serif}
-.bn{display:grid;place-items:center;height:26px;border-radius:6px;background:var(--paper);font-weight:700}
-.bar{height:12px;background:var(--paper);border-radius:6px;overflow:hidden}
-.bar b{display:block;height:100%;background:var(--blue);border-radius:6px;transition:width .3s}
-.bp{text-align:right;color:var(--muted)}
-.bm{color:var(--red);font:700 16px 'Zen Kaku Gothic New',sans-serif}
-.bars li.on .bn{background:var(--red);color:var(--white)}
-.bars li.on .bar b{background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:-6px 0 12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:8px;border-radius:4px}
+.lw{background:var(--blue)}.ls{background:var(--red);opacity:.55}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bars li{display:grid;grid-template-columns:32px 1fr 52px 22px;align-items:center;gap:8px;font:500 13px/1.2 'Oswald',sans-serif}
+.bn{display:grid;place-items:center;height:28px;border-radius:6px;font-weight:700;font-size:15px;border:1.5px solid transparent}
+.f1{background:#fff;color:#111;border-color:#B8BDCC}.f2{background:#222;color:#fff}.f3{background:#E60012;color:#fff}.f4{background:#0068B7;color:#fff}
+.f5{background:#FFE100;color:#111}.f6{background:#00A040;color:#fff}.f7{background:#F39800;color:#111}.f8{background:#F07FAE;color:#111}
+.bar{display:grid;gap:3px}
+.bar b{display:block;height:7px;border-radius:4px;transition:width .3s}
+.bw{background:var(--blue)}.bs{background:var(--red);opacity:.55}
+.bp{text-align:right;color:var(--ink)}
+.bp em{font-style:normal;color:var(--muted)}
+.bm{color:var(--red);font:700 16px 'Zen Kaku Gothic New',sans-serif;text-align:center}
+.bars li.on .bn{outline:3px solid var(--red);outline-offset:1px}
+.src{margin:14px 0 0;font-size:12px;color:var(--muted);line-height:1.6}
 
 .foot{margin:4px 0 0;text-align:center;font-size:12px;color:var(--muted)}
