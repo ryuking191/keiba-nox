@@ -43,14 +43,26 @@ export function frameOf(num, horses) {
   return FRAMES;
 }
 
-// 枠ごとの率を馬番に配り、頭数ぶんの合計が100%になるように割り直す
+// 枠の中の頭数
+export function frameSizes(horses) {
+  const size = Array(FRAMES).fill(0);
+  for (let n = 1; n <= horses; n++) size[frameOf(n, horses) - 1]++;
+  return size;
+}
+
+// 枠ごとの率を「枠全体で1頭分」とし、同じ枠の馬で等分する。
+// そのあと頭数ぶんの合計が100%になるように割り直す
 function share(rates, horses) {
   const filled = rates.filter((x) => x !== null);
   const hasData = filled.length > 0;
-  const fill = hasData ? filled.reduce((a, b) => a + b, 0) / filled.length : 1;
+  // データがなければ全馬同じ確率
+  if (!hasData) return { p: Array(horses).fill(1 / horses), hasData };
+  const fill = filled.reduce((a, b) => a + b, 0) / filled.length;
+  const size = frameSizes(horses);
   const w = Array.from({ length: horses }, (_, i) => {
-    const r = rates[frameOf(i + 1, horses) - 1];
-    return r === null || r === undefined ? fill : r;
+    const f = frameOf(i + 1, horses);
+    const r = rates[f - 1];
+    return (r === null || r === undefined ? fill : r) / size[f - 1];
   });
   const total = w.reduce((a, b) => a + b, 0);
   return { p: total > 0 ? w.map((x) => x / total) : w.map(() => 1 / horses), hasData };
@@ -88,3 +100,23 @@ export function drawMarks(win, show, rand = Math.random) {
   }
   return picks;
 }
+
+// 見出しつきCSVを「コース → {列名: 値}」の表にする（脚質別・人気別用）
+export function parseTable(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim() !== '');
+  const head = lines[0].split(',').map((x) => x.trim());
+  const table = new Map();
+  for (const line of lines.slice(1)) {
+    const c = line.split(',').map((x) => x.trim());
+    const rec = {};
+    head.forEach((h, i) => {
+      if (i < 4) return;
+      const v = c[i];
+      rec[h] = v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
+    });
+    table.set(courseId(c[0], c[1], c[2], c[3] || ''), rec);
+  }
+  return table;
+}
+
+export const courseId = (place, surface, distance, section) => `${place}|${surface}|${distance}|${section || ''}`;

@@ -1,7 +1,7 @@
 // node src/lottery.test.mjs で実行
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCsv, probabilities, drawMarks, frameOf, MARKS } from './lottery.js';
+import { parseCsv, parseTable, courseId, probabilities, drawMarks, frameOf, frameSizes, MARKS } from './lottery.js';
 
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
@@ -30,10 +30,15 @@ assert.equal(rows[1].win[0], null);
 const p8 = probabilities(rows[0], 8);
 assert.ok(near(p8.win[7], 50 / 120));
 assert.ok(near(p8.win.reduce((a, b) => a + b, 0), 1));
-// 16頭：同じ枠の2頭は同じ確率
+// 16頭：枠全体で1頭分。2頭の枠は半分ずつ
 const p16 = probabilities(rows[0], 16);
 assert.ok(near(p16.win[14], p16.win[15]));
-assert.ok(near(p16.win[15], 50 / 240));
+assert.ok(near(p16.win[14] + p16.win[15], 50 / 120));
+// 10頭：7枠・8枠が2頭。8枠の2頭で 50/120 を分け合う
+assert.deepEqual(frameSizes(10), [1, 1, 1, 1, 1, 1, 2, 2]);
+const p10 = probabilities(rows[0], 10);
+assert.ok(near(p10.win[8], 25 / 120));
+assert.ok(near(p10.win[0], 10 / 120));
 // データなしは全馬同じ
 const pe = probabilities(rows[1], 12);
 assert.equal(pe.hasData, false);
@@ -67,5 +72,18 @@ for (const r of real) {
     assert.ok(near(show.reduce((a, b) => a + b, 0), 1, 1e-6));
   }
 }
+
+// 脚質別・人気別のCSV
+const style = parseTable(readFileSync(new URL('../public/data/style.csv', import.meta.url), 'utf8'));
+const pop = parseTable(readFileSync(new URL('../public/data/popularity.csv', import.meta.url), 'utf8'));
+assert.equal(style.size, 102);
+assert.equal(pop.size, 102);
+for (const r of real) {
+  const id = courseId(r.place, r.surface, r.distance, r.section);
+  assert.ok(style.has(id), id);
+  assert.ok(pop.has(id), id);
+}
+assert.equal(style.get(courseId('函館', '芝', 1000, ''))['逃げ_勝率'], null);
+assert.equal(pop.get(courseId('札幌', '芝', 1200, ''))['1人気_勝率'], 26.7);
 
 console.log('all tests passed');

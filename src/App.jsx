@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { parseCsv, probabilities, drawMarks, frameOf, MAX_HORSES } from './lottery.js';
+import { parseCsv, parseTable, courseId, probabilities, drawMarks, frameOf, MAX_HORSES } from './lottery.js';
 import horseUrl from './horse.svg';
 import './styles.css';
 
 const PLACES = ['札幌', '函館', '福島', '新潟', '東京', '中山', '中京', '京都', '阪神', '小倉'];
 const MIN_HORSES = 5;
 const DATA_URL = `${import.meta.env.BASE_URL}data/probabilities.csv`;
+const STYLE_URL = `${import.meta.env.BASE_URL}data/style.csv`;
+const POP_URL = `${import.meta.env.BASE_URL}data/popularity.csv`;
+const STYLES = ['逃げ', '先行', '差し', '追込'];
+const POPS = [...Array.from({ length: 9 }, (_, i) => `${i + 1}人気`), '10人気以下'];
 
 const courseKey = (r) => `${r.surface}${r.distance}${r.section}`;
 const courseName = (r) => `${r.surface === '芝' ? '芝' : 'ダート'}${r.distance}m${r.section ? `（${r.section}）` : ''}`;
@@ -19,12 +23,17 @@ export default function App() {
   const [horses, setHorses] = useState(16);
   const [picks, setPicks] = useState(null);
   const [round, setRound] = useState(0);
+  const [styleTable, setStyleTable] = useState(null);
+  const [popTable, setPopTable] = useState(null);
 
   useEffect(() => {
     fetch(DATA_URL)
       .then((r) => { if (!r.ok) throw new Error(); return r.text(); })
       .then((t) => setRows(parseCsv(t)))
       .catch(() => setLoadError('確率データ（data/probabilities.csv）を読み込めませんでした。全馬同じ確率で抽選します。'));
+    const load = (url, set) => fetch(url).then((r) => (r.ok ? r.text() : '')).then((t) => t && set(parseTable(t))).catch(() => {});
+    load(STYLE_URL, setStyleTable);
+    load(POP_URL, setPopTable);
   }, []);
 
   const courses = useMemo(
@@ -45,6 +54,10 @@ export default function App() {
   };
 
   const pct = (x) => `${(x * 100).toFixed(1)}%`;
+  const id = selected ? courseId(selected.place, selected.surface, selected.distance, selected.section) : '';
+  const style = styleTable?.get(id) || null;
+  const pop = popTable?.get(id) || null;
+  const rate = (v) => (v === null || v === undefined ? '—' : `${v.toFixed(1)}%`);
   const maxP = Math.max(...win, ...show);
   const pickedOf = new Map((picks || []).map((x) => [x.num, x.mark]));
 
@@ -117,6 +130,61 @@ export default function App() {
           </section>
         )}
 
+        {picks && (style || pop) && (
+          <section className="card trend" aria-label="コースの傾向">
+            <h2>コースの傾向<small>{place}{selected ? courseName(selected) : ''}</small></h2>
+            <p className="legend">
+              <span><i className="lw" />勝率</span>
+              <span><i className="ls" />複勝率</span>
+            </p>
+            {style && (
+              <>
+                <h3>脚質別</h3>
+                <ul className="rates">
+                  {STYLES.map((k) => {
+                    const w = style[`${k}_勝率`];
+                    const sh = style[`${k}_複勝率`];
+                    const n = style[`${k}_出走`];
+                    return (
+                      <li key={k}>
+                        <span className="rk">{k}{n !== null && n !== undefined && <small>{n.toLocaleString()}走</small>}</span>
+                        <span className="bar">
+                          <b className="bw" style={{ width: `${w ?? 0}%` }} />
+                          <b className="bs" style={{ width: `${sh ?? 0}%` }} />
+                        </span>
+                        <span className="bp">{rate(w)}<br /><em>{rate(sh)}</em></span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {STYLES.some((k) => style[`${k}_勝率`] === null) && <p className="src">「—」はデータを読み取れなかった値です。</p>}
+              </>
+            )}
+            {pop && (
+              <>
+                <h3>人気別</h3>
+                <ul className="rates">
+                  {POPS.map((k) => {
+                    const w = pop[`${k}_勝率`];
+                    const sh = pop[`${k}_複勝率`];
+                    return (
+                      <li key={k}>
+                        <span className="rk">{k}</span>
+                        <span className="bar">
+                          <b className="bw" style={{ width: `${w ?? 0}%` }} />
+                          <b className="bs" style={{ width: `${sh ?? 0}%` }} />
+                        </span>
+                        <span className="bp">{rate(w)}<br /><em>{rate(sh)}</em></span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+            <p className="src">データ：パンダズ競馬（2021〜2025年）。</p>
+          </section>
+        )}
+
         <section className="card table" aria-label="馬番ごとの確率">
           <h2>馬番ごとの確率</h2>
           <p className="legend">
@@ -142,7 +210,7 @@ export default function App() {
           </ul>
           {selected && hasData && (
             <p className="src">
-              データ：パンダズ競馬 枠順別成績（2021〜2025年、{place}{courseName(selected)} {selected.starts?.toLocaleString()}走）。各枠の率を同じ枠の馬番に配り、{horses}頭の合計が100%になるよう割り直しています。
+              データ：パンダズ競馬 枠順別成績（2021〜2025年、{place}{courseName(selected)} {selected.starts?.toLocaleString()}走）。各枠の率を枠全体で1頭分とし、同じ枠の馬で等分したうえで、{horses}頭の合計が100%になるよう割り直しています。
             </p>
           )}
         </section>
