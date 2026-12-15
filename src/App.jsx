@@ -120,7 +120,7 @@ export default function App() {
             </h2>
             <ol className="marks" key={round}>
               {picks.map((x, i) => (
-                <li key={i} className={`m${i}`} style={{ animationDelay: `${i * 90}ms` }}>
+                <li key={i} className={`m${i} f${frameOf(x.num, horses)}`} style={{ animationDelay: `${i * 90}ms` }} title={`${frameOf(x.num, horses)}枠`}>
                   <span className="mark">{x.mark}</span>
                   <span className="num">{x.num}<small>番</small></span>
                   <span className="prob">{x.basis}<br />{pct(x.prob)}</span>
@@ -181,7 +181,7 @@ export default function App() {
                 </ul>
               </>
             )}
-            <p className="src">データ：パンダズ競馬（2021〜2025年）。</p>
+            <p className="src">データ：2021〜2025年の成績。</p>
           </section>
         )}
 
@@ -210,7 +210,7 @@ export default function App() {
           </ul>
           {selected && hasData && (
             <p className="src">
-              データ：パンダズ競馬 枠順別成績（2021〜2025年、{place}{courseName(selected)} {selected.starts?.toLocaleString()}走）。各枠の率を枠全体で1頭分とし、同じ枠の馬で等分したうえで、{horses}頭の合計が100%になるよう割り直しています。
+              データ：枠順別成績（2021〜2025年、{place}{courseName(selected)} {selected.starts?.toLocaleString()}走）。各枠の率を枠全体で1頭分とし、同じ枠の馬で等分したうえで、{horses}頭の合計が100%になるよう割り直しています。
             </p>
           )}
         </section>

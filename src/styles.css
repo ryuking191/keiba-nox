@@ -59,6 +59,17 @@ body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
 .m0 .num{font-size:52px}
 .prob{font:500 13px/1.25 'Oswald',sans-serif;color:var(--muted);text-align:right}
 .m0 .prob{color:var(--white);opacity:.85}
+/* 印のボックスは枠の色 */
+.marks li.f1{background:#fff;color:#111;border-color:#B8BDCC}
+.marks li.f2{background:#222;color:#fff;border-color:#222}
+.marks li.f3{background:#E60012;color:#fff;border-color:#E60012}
+.marks li.f4{background:#0068B7;color:#fff;border-color:#0068B7}
+.marks li.f5{background:#FFE100;color:#111;border-color:#E0C600}
+.marks li.f6{background:#00A040;color:#fff;border-color:#00A040}
+.marks li.f7{background:#F39800;color:#111;border-color:#F39800}
+.marks li.f8{background:#F07FAE;color:#111;border-color:#F07FAE}
+.marks li .prob,.marks li.m0 .prob{color:inherit;opacity:.85}
+.marks li .mark{background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.12)}
 @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 
 /* 確率の表 */
