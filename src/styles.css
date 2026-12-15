@@ -38,6 +38,18 @@ body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
 .form label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
 .form select{width:100%;min-height:48px;padding:0 34px 0 12px;font-weight:700;font-size:16px;font-family:inherit;color:var(--ink);background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23002395' stroke-width='2'/%3E%3C/svg%3E") right 12px center no-repeat;border:2px solid var(--line);border-radius:10px;appearance:none;cursor:pointer}
 .form select:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.exclude{grid-column:1/-1;margin:0;padding:12px 0 0;border:0;border-top:1px dashed var(--line);min-width:0}
+.exclude legend{padding:0;font-size:13px;font-weight:700;color:var(--muted);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.exclude legend small{font-weight:500;color:var(--red)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:8px}
+.chip{position:relative;min-height:44px;border-radius:10px;border:2px solid transparent;font:700 18px 'Oswald',sans-serif;cursor:pointer;transition:transform .08s}
+.chip:active{transform:scale(.94)}
+.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chip.f1{border-color:#B8BDCC}
+.chip.off{background:#E4E6EE!important;color:#9AA0B4!important;border-color:#E4E6EE!important;text-decoration:line-through}
+.chip.off::after{content:"";position:absolute;inset:6px;background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--red) calc(50% - 1.5px) calc(50% + 1.5px),transparent calc(50% + 1.5px))}
+.clear{margin-top:8px;padding:6px 12px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font:500 13px inherit;font-family:inherit;cursor:pointer}
+.go:disabled{background:#B8BDCC;box-shadow:none;cursor:not-allowed}
 .go{grid-column:1/-1;min-height:56px;border:0;border-radius:12px;background:var(--red);color:var(--white);font-weight:700;font-size:18px;font-family:inherit;letter-spacing:.1em;cursor:pointer;box-shadow:0 4px 0 #A8101F;transition:transform .08s,box-shadow .08s}
 .go:active{transform:translateY(4px);box-shadow:0 0 0 #A8101F}
 .go:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
@@ -97,6 +109,8 @@ body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
 .rates li{display:grid;grid-template-columns:84px 1fr 52px;align-items:center;gap:8px;font:500 13px/1.2 'Oswald',sans-serif}
 .rk{font:700 14px/1.2 'Zen Kaku Gothic New',sans-serif}
 .rk small{display:block;font:500 11px 'Oswald',sans-serif;color:var(--muted)}
+.bars li.out{opacity:.45}
+.bars li.out .bm{font-size:11px;color:var(--muted)}
 .src{margin:14px 0 0;font-size:12px;color:var(--muted);line-height:1.6}
 
 .foot{margin:4px 0 0;text-align:center;font-size:12px;color:var(--muted)}

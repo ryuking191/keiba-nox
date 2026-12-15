@@ -50,28 +50,33 @@ export function frameSizes(horses) {
   return size;
 }
 
-// 枠ごとの率を「枠全体で1頭分」とし、同じ枠の馬で等分する。
-// そのあと頭数ぶんの合計が100%になるように割り直す
-function share(rates, horses) {
+// 枠の率を「枠全体で1頭分」とし、同じ枠の（除外されていない）馬で等分する。
+// そのあと出走する馬の合計が100%になるように割り直す。除外した馬番は0%
+function share(rates, horses, exclude) {
+  const out = (n) => exclude.has(n);
+  const live = Array.from({ length: horses }, (_, i) => i + 1).filter((n) => !out(n));
+  const even = () => Array.from({ length: horses }, (_, i) => (out(i + 1) || live.length === 0 ? 0 : 1 / live.length));
   const filled = rates.filter((x) => x !== null);
   const hasData = filled.length > 0;
-  // データがなければ全馬同じ確率
-  if (!hasData) return { p: Array(horses).fill(1 / horses), hasData };
+  // データがなければ出走する馬は全頭同じ確率
+  if (!hasData || live.length === 0) return { p: even(), hasData };
   const fill = filled.reduce((a, b) => a + b, 0) / filled.length;
-  const size = frameSizes(horses);
+  const size = Array(FRAMES).fill(0);
+  for (const n of live) size[frameOf(n, horses) - 1]++;
   const w = Array.from({ length: horses }, (_, i) => {
+    if (out(i + 1)) return 0;
     const f = frameOf(i + 1, horses);
     const r = rates[f - 1];
     return (r === null || r === undefined ? fill : r) / size[f - 1];
   });
   const total = w.reduce((a, b) => a + b, 0);
-  return { p: total > 0 ? w.map((x) => x / total) : w.map(() => 1 / horses), hasData };
+  return { p: total > 0 ? w.map((x) => x / total) : even(), hasData };
 }
 
-// ◎用（勝率）と○▲△用（複勝率）の確率
-export function probabilities(row, horses) {
-  const win = share(row ? row.win : [], horses);
-  const show = share(row ? row.show : [], horses);
+// ◎用（勝率）と○▲△用（複勝率）の確率。exclude は除外する馬番の Set
+export function probabilities(row, horses, exclude = new Set()) {
+  const win = share(row ? row.win : [], horses, exclude);
+  const show = share(row ? row.show : [], horses, exclude);
   return { win: win.p, show: show.p, hasData: win.hasData && show.hasData };
 }
 
@@ -89,8 +94,8 @@ function pickOne(left, p, rand) {
 }
 
 // ◎は勝率、○▲△は複勝率で、重複なしに選ぶ
-export function drawMarks(win, show, rand = Math.random) {
-  const left = win.map((_, i) => i + 1);
+export function drawMarks(win, show, { exclude = new Set(), rand = Math.random } = {}) {
+  const left = win.map((_, i) => i + 1).filter((n) => !exclude.has(n));
   const picks = [];
   const count = Math.min(MARKS.length, left.length);
   for (let k = 0; k < count; k++) {
