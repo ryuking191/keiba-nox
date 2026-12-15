@@ -1,7 +1,12 @@
 // 印の並び（この順に抽選する）。◎は勝率、それ以外は複勝率で選ぶ
-export const MARKS = ['◎', '○', '△', '△', '▲', '▲'];
+export const MARKS = ['◎', '○', '▲', '▲', '△', '△'];
 export const MAX_HORSES = 18;
 export const FRAMES = 8;
+
+// 縮小推定の事前の強さ（走数換算）。大きいほど平均に寄る
+export const PRIOR = { win: 200, show: 120 };
+// モンテカルロの回数
+export const MC_RUNS = 10000;
 
 // probabilities.csv を読み込んで行の配列にする
 // 列：競馬場,芝ダ,距離,区分,出走数,勝率_1枠..勝率_8枠,複勝率_1枠..複勝率_8枠（空欄は null）
@@ -43,67 +48,83 @@ export function frameOf(num, horses) {
   return FRAMES;
 }
 
-// 枠の中の頭数
-export function frameSizes(horses) {
-  const size = Array(FRAMES).fill(0);
-  for (let n = 1; n <= horses; n++) size[frameOf(n, horses) - 1]++;
-  return size;
+// 重みを取るときに参照する枠。7頭以下は相対位置で1〜8枠に当てる（表示上の枠番は frameOf のまま）
+export function refFrame(num, horses) {
+  if (horses <= FRAMES - 1 && horses >= 2) return Math.round(1 + ((FRAMES - 1) * (num - 1)) / (horses - 1));
+  return frameOf(num, horses);
 }
 
-// 枠の率を「枠全体で1頭分」とし、同じ枠の（除外されていない）馬で等分する。
-// そのあと出走する馬の合計が100%になるように割り直す。除外した馬番は0%
-function share(rates, horses, exclude) {
-  const out = (n) => exclude.has(n);
-  const live = Array.from({ length: horses }, (_, i) => i + 1).filter((n) => !out(n));
-  const even = () => Array.from({ length: horses }, (_, i) => (out(i + 1) || live.length === 0 ? 0 : 1 / live.length));
-  const filled = rates.filter((x) => x !== null);
-  const hasData = filled.length > 0;
-  // データがなければ出走する馬は全頭同じ確率
-  if (!hasData || live.length === 0) return { p: even(), hasData };
-  const fill = filled.reduce((a, b) => a + b, 0) / filled.length;
-  const size = Array(FRAMES).fill(0);
-  for (const n of live) size[frameOf(n, horses) - 1]++;
-  const w = Array.from({ length: horses }, (_, i) => {
-    if (out(i + 1)) return 0;
-    const f = frameOf(i + 1, horses);
-    const r = rates[f - 1];
-    return (r === null || r === undefined ? fill : r) / size[f - 1];
+// 縮小推定：p̃_k = (率_k × n_k + m × p̄) ÷ (n_k + m)、n_k = 出走数 ÷ 8
+// 空欄の枠は W_k = 0, n_k = 0 として同じ式（結果は p̄）
+export function shrink(rates, starts, m) {
+  const filled = rates.filter((x) => x !== null && x !== undefined);
+  if (filled.length === 0) return null;
+  const mean = filled.reduce((a, b) => a + b, 0) / filled.length;
+  const nk = starts ? starts / FRAMES : 0;
+  const rate = rates.map((r) => {
+    const has = r !== null && r !== undefined;
+    const n = has ? nk : 0;
+    const w = has ? r * nk : 0;
+    return (w + m * mean) / (n + m);
   });
-  const total = w.reduce((a, b) => a + b, 0);
-  return { p: total > 0 ? w.map((x) => x / total) : even(), hasData };
+  return { rate, mean };
 }
 
-// ◎用（勝率）と○▲△用（複勝率）の確率。exclude は除外する馬番の Set
-export function probabilities(row, horses, exclude = new Set()) {
-  const win = share(row ? row.win : [], horses, exclude);
-  const show = share(row ? row.show : [], horses, exclude);
-  return { win: win.p, show: show.p, hasData: win.hasData && show.hasData };
+// 馬番ごとの重み（等分しない）と枠の有利度。除外した馬は重み0（同じ枠の馬の重みは変えない）
+export function weights(row, horses, exclude = new Set()) {
+  const nums = Array.from({ length: horses }, (_, i) => i + 1);
+  const win = row ? shrink(row.win, row.starts, PRIOR.win) : null;
+  const show = row ? shrink(row.show, row.starts, PRIOR.show) : null;
+  const hasData = Boolean(win && show);
+  const pick = (s) => nums.map((n) => (exclude.has(n) ? 0 : s ? s.rate[refFrame(n, horses) - 1] : 1));
+  const ratio = (s) => nums.map((n) => (s && s.mean > 0 ? s.rate[refFrame(n, horses) - 1] / s.mean : 1));
+  return {
+    win: pick(win),
+    show: pick(show),
+    advWin: ratio(win),
+    advShow: ratio(show),
+    hasData,
+  };
 }
 
-// 残りの馬から確率に従って1頭選ぶ（残りが全部0なら同じ確率）
-function pickOne(left, p, rand) {
-  let total = left.reduce((a, n) => a + p[n - 1], 0);
+// 残りの馬から重みに従って1頭選ぶ（残りの重みがすべて0なら同じ確率：保険）
+function pickOne(left, w, rand) {
+  let total = left.reduce((a, n) => a + w[n - 1], 0);
   const even = total <= 0;
   if (even) total = left.length;
   let r = rand() * total;
   for (let i = 0; i < left.length; i++) {
-    r -= even ? 1 : p[left[i] - 1];
+    r -= even ? 1 : w[left[i] - 1];
     if (r < 0) return i;
   }
   return left.length - 1;
 }
 
-// ◎は勝率、○▲△は複勝率で、重複なしに選ぶ
+// ◎は勝率、○▲▲△△は複勝率の重みで、非復元抽出
 export function drawMarks(win, show, { exclude = new Set(), rand = Math.random } = {}) {
   const left = win.map((_, i) => i + 1).filter((n) => !exclude.has(n));
   const picks = [];
   const count = Math.min(MARKS.length, left.length);
   for (let k = 0; k < count; k++) {
-    const p = k === 0 ? win : show;
-    const [num] = left.splice(pickOne(left, p, rand), 1);
-    picks.push({ mark: MARKS[k], num, prob: p[num - 1], basis: k === 0 ? '勝率' : '複勝率' });
+    const w = k === 0 ? win : show;
+    const [num] = left.splice(pickOne(left, w, rand), 1);
+    picks.push({ mark: MARKS[k], num, basis: k === 0 ? '勝率' : '複勝率' });
   }
   return picks;
+}
+
+// モンテカルロ：「◎になる確率」と「いずれかの印が付く確率」
+export function monteCarlo(win, show, { exclude = new Set(), runs = MC_RUNS, rand = Math.random } = {}) {
+  const top = Array(win.length).fill(0);
+  const any = Array(win.length).fill(0);
+  for (let t = 0; t < runs; t++) {
+    const picks = drawMarks(win, show, { exclude, rand });
+    picks.forEach((x, k) => {
+      if (k === 0) top[x.num - 1]++;
+      any[x.num - 1]++;
+    });
+  }
+  return { top: top.map((c) => c / runs), any: any.map((c) => c / runs) };
 }
 
 // 見出しつきCSVを「コース → {列名: 値}」の表にする（脚質別・人気別用）

@@ -90,7 +90,7 @@ body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
 .legend i{display:inline-block;width:18px;height:8px;border-radius:4px}
 .lw{background:var(--blue)}.ls{background:var(--red);opacity:.55}
 .bars{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.bars li{display:grid;grid-template-columns:32px 1fr 52px 22px;align-items:center;gap:8px;font:500 13px/1.2 'Oswald',sans-serif}
+.bars li{display:grid;grid-template-columns:32px minmax(0,1fr) 64px 46px 26px;align-items:center;gap:8px;font:500 13px/1.2 'Oswald',sans-serif}
 .bn{display:grid;place-items:center;height:28px;border-radius:6px;font-weight:700;font-size:15px;border:1.5px solid transparent}
 .f1{background:#fff;color:#111;border-color:#B8BDCC}.f2{background:#222;color:#fff}.f3{background:#E60012;color:#fff}.f4{background:#0068B7;color:#fff}
 .f5{background:#FFE100;color:#111}.f6{background:#00A040;color:#fff}.f7{background:#F39800;color:#111}.f8{background:#F07FAE;color:#111}
@@ -99,6 +99,8 @@ body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
 .bw{background:var(--blue)}.bs{background:var(--red);opacity:.55}
 .bp{text-align:right;color:var(--ink)}
 .bp em{font-style:normal;color:var(--muted)}
+.ba{text-align:right;color:var(--muted);font-size:12px}
+.ba em{font-style:normal}
 .bm{color:var(--red);font:700 16px 'Zen Kaku Gothic New',sans-serif;text-align:center}
 .bars li.on .bn{outline:3px solid var(--red);outline-offset:1px}
 .trend{border-top:6px solid var(--blue)}
@@ -113,4 +115,5 @@ body{background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
 .bars li.out .bm{font-size:11px;color:var(--muted)}
 .src{margin:14px 0 0;font-size:12px;color:var(--muted);line-height:1.6}
 
+.cautions{margin:0;padding:12px 16px 12px 32px;background:var(--white);border:1px solid var(--line);border-radius:12px;font-size:13px;color:var(--ink);display:grid;gap:4px}
 .foot{margin:4px 0 0;text-align:center;font-size:12px;color:var(--muted)}
