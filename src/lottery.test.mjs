@@ -86,4 +86,25 @@ for (const r of real) {
 assert.equal(style.get(courseId('函館', '芝', 1000, ''))['逃げ_勝率'], null);
 assert.equal(pop.get(courseId('札幌', '芝', 1200, ''))['1人気_勝率'], 26.7);
 
+// 除外：除外した馬番は0%で、印にも入らない
+const ex = new Set([1, 2, 3]);
+const pe16 = probabilities(rows[0], 16, ex);
+assert.equal(pe16.win[0], 0);
+assert.ok(near(pe16.win.reduce((a, b) => a + b, 0), 1));
+// 2枠（3,4番）は3番を除外 → 4番が2枠の分をまるごと持つ
+assert.ok(near(pe16.win[3], 2 * pe16.win[4]));
+for (let t = 0; t < 2000; t++) {
+  const picks = drawMarks(pe16.win, pe16.show, { exclude: ex });
+  assert.equal(picks.length, 6);
+  picks.forEach((x) => assert.ok(!ex.has(x.num)));
+}
+// 除外で残りが6頭未満なら残りの頭数だけ
+const ex2 = new Set([1, 2, 3, 4]);
+const p8x = probabilities(rows[0], 8, ex2);
+assert.equal(drawMarks(p8x.win, p8x.show, { exclude: ex2 }).length, 4);
+// データなし＋除外：残りの馬で等分
+const pne = probabilities(rows[1], 10, new Set([10]));
+assert.equal(pne.win[9], 0);
+assert.ok(near(pne.win[0], 1 / 9));
+
 console.log('all tests passed');

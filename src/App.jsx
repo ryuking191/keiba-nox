@@ -21,6 +21,7 @@ export default function App() {
   const [place, setPlace] = useState('東京');
   const [course, setCourse] = useState('');
   const [horses, setHorses] = useState(16);
+  const [excluded, setExcluded] = useState(() => new Set());
   const [picks, setPicks] = useState(null);
   const [round, setRound] = useState(0);
   const [styleTable, setStyleTable] = useState(null);
@@ -44,12 +45,16 @@ export default function App() {
   // 競馬場を変えたら、その競馬場の最初のコースにそろえる
   const selected = courses.find((r) => courseKey(r) === course) || courses[0] || null;
 
-  const { win, show, hasData } = useMemo(() => probabilities(selected, horses), [selected, horses]);
+  // 頭数より大きい馬番の除外は無視する
+  const exclude = useMemo(() => new Set([...excluded].filter((n) => n <= horses)), [excluded, horses]);
+  const liveCount = horses - exclude.size;
+  const { win, show, hasData } = useMemo(() => probabilities(selected, horses, exclude), [selected, horses, exclude]);
 
   const reset = () => setPicks(null);
 
   const run = () => {
-    setPicks(drawMarks(win, show));
+    if (liveCount <= 0) return;
+    setPicks(drawMarks(win, show, { exclude }));
     setRound((n) => n + 1);
   };
 
@@ -101,7 +106,39 @@ export default function App() {
               ))}
             </select>
           </label>
-          <button className="go" onClick={run}>{picks ? 'もう一度抽選する' : '印を出す'}</button>
+          <fieldset className="exclude">
+            <legend>
+              除外する馬番<small>{exclude.size > 0 ? `${[...exclude].sort((a, b) => a - b).join('・')}番を除外中` : 'タップで選択'}</small>
+            </legend>
+            <div className="chips">
+              {Array.from({ length: horses }, (_, i) => i + 1).map((n) => {
+                const on = exclude.has(n);
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`chip f${frameOf(n, horses)}${on ? ' off' : ''}`}
+                    aria-pressed={on}
+                    aria-label={`${n}番を${on ? '除外から戻す' : '除外する'}`}
+                    onClick={() => {
+                      setExcluded((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(n)) next.delete(n); else next.add(n);
+                        return next;
+                      });
+                      reset();
+                    }}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
+            </div>
+            {exclude.size > 0 && (
+              <button type="button" className="clear" onClick={() => { setExcluded(new Set()); reset(); }}>除外をすべて解除</button>
+            )}
+          </fieldset>
+          <button className="go" disabled={liveCount <= 0} onClick={run}>{picks ? 'もう一度抽選する' : '印を出す'}</button>
         </section>
 
         {loadError && <p className="note">{loadError}</p>}
@@ -115,7 +152,7 @@ export default function App() {
         {picks && (
           <section className="card result" aria-live="polite">
             <h2>
-              {place} {selected ? courseName(selected) : ''} {horses}頭
+              {place} {selected ? courseName(selected) : ''} {horses}頭{exclude.size > 0 ? `（${[...exclude].sort((x, y) => x - y).join('・')}番除外）` : ''}
               <small>{round}回目</small>
             </h2>
             <ol className="marks" key={round}>
@@ -196,14 +233,14 @@ export default function App() {
               const n = i + 1;
               const f = frameOf(n, horses);
               return (
-                <li key={n} className={pickedOf.has(n) ? 'on' : ''}>
+                <li key={n} className={`${pickedOf.has(n) ? 'on' : ''}${exclude.has(n) ? ' out' : ''}`}>
                   <span className={`bn f${f}`} title={`${f}枠`}>{n}</span>
                   <span className="bar">
                     <b className="bw" style={{ width: `${maxP > 0 ? (w / maxP) * 100 : 0}%` }} />
                     <b className="bs" style={{ width: `${maxP > 0 ? (show[i] / maxP) * 100 : 0}%` }} />
                   </span>
                   <span className="bp">{pct(w)}<br /><em>{pct(show[i])}</em></span>
-                  <span className="bm">{pickedOf.get(n) || ''}</span>
+                  <span className="bm">{exclude.has(n) ? '除外' : pickedOf.get(n) || ''}</span>
                 </li>
               );
             })}
